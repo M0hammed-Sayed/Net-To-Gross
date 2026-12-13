@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Salary Calculator</title>
+<link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700&family=Noto+Sans+Arabic:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0}
+body{font-family:"Oracle Sans","Open Sans","Noto Sans Arabic",sans-serif;background:#ecebe9;color:#161513;font-size:15px}
+.bar{background:#312d2a;color:#fff;height:60px;display:flex;align-items:center;gap:18px;padding:0 24px;font-weight:700}
+.bar button{margin-inline-start:auto}
+header{background:#6b3f49;color:#fff;padding:28px 16px 100px}
+.wrap{max-width:1100px;margin:auto}
+h1{font-size:30px;margin-bottom:20px}
+input{font:inherit}
+.search{width:100%;max-width:720px;background:transparent;color:#fff;border:1px solid #c4aeb3;border-radius:5px;padding:14px 18px;font-size:18px}
+.search::placeholder{color:#e2d6d9}
+.chips{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.chips button,.chips label,.bar button{font:600 14px inherit;font-family:inherit;color:#fff;background:transparent;border:1px solid #9d7a82;border-radius:5px;padding:8px 12px;cursor:pointer}
+.chips button[aria-pressed=true]{background:#fff;color:#312d2a;border-color:#fff}
+.chips input[type=number]{width:120px;border:0;border-radius:3px;padding:0 6px}
+:focus-visible{outline:2px solid #f0cc71;outline-offset:2px}
+main{margin:-72px auto 32px;max-width:1132px;padding:0 16px}
+.card{background:#faf9f7;box-shadow:0 4px 14px #0003;border-radius:8px 8px 0 0;overflow:hidden}
+.strip{height:14px;background:repeating-linear-gradient(115deg,#e9c8cf 0 46px,#a36472 46px 92px,#f0cc71 92px 120px,#6b3f49 120px 150px)}
+.sum{display:flex;flex-wrap:wrap;gap:48px;padding:24px 40px}
+.sum div{color:#655f5a}
+.sum b{display:block;color:#161513;font-size:28px}
+table{width:100%;border-collapse:collapse}
+th,td{padding:17px 40px;border-bottom:1px solid #e0dedc;text-align:start}
+td:not(:first-child),th:not(:first-child){text-align:end;font-variant-numeric:tabular-nums}
+td:first-child{color:#006b8f;font-weight:600}
+tr.total td{background:#f1efed;font-weight:700}
+.note{padding:16px 40px;color:#655f5a;font-size:13px;line-height:1.7}
+@media(max-width:600px){th,td,.sum,.note{padding-inline:14px}.sum{gap:20px}}
+</style>
+</head>
+<body>
+<div class="bar"><span aria-hidden="true">☰</span><span data-t="app"></span><button id="lang"></button></div>
+<header><div class="wrap">
+<h1 data-t="title"></h1>
+<input class="search" id="amount" inputmode="decimal" autocomplete="off">
+<div class="chips">
+<button id="g2n" aria-pressed="true" data-t="g2n"></button>
+<button id="n2g" aria-pressed="false" data-t="n2g"></button>
+<label><span data-t="ins"></span> <input type="number" id="ins" min="0"></label>
+<label><input type="checkbox" id="dis"> <span data-t="dis"></span></label>
+<label><input type="checkbox" id="mar" checked> <span data-t="mar"></span></label>
+</div>
+</div></header>
+<main><div class="card">
+<div class="strip"></div>
+<div class="sum" aria-live="polite">
+<div><span id="outLabel"></span><b id="out"></b></div>
+<div><span data-t="ded"></span><b id="ded"></b></div>
+</div>
+<table><thead><tr><th data-t="item"></th><th data-t="month"></th><th data-t="year"></th></tr></thead><tbody id="rows"></tbody></table>
+<p class="note" data-t="note"></p>
+</div></main>
+<script>
+const T={
+en:{app:"Payroll",title:"Salary Calculator",g2n:"Gross to Net",n2g:"Net to Gross",ins:"Insurable wage",dis:"Person with disability",mar:"Martyrs Fund 0.05%",
+phG:"Enter monthly gross salary (EGP)",phN:"Enter monthly net salary (EGP)",gross:"Gross salary",net:"Net salary",si:"Social insurance (11%)",taxable:"Taxable salary",tax:"Income tax",fund:"Martyrs Fund",ded:"Total deductions per month",item:"Item",month:"Monthly",year:"Annual",other:"العربية",
+note:"Estimate for a full 12-month year, using 2026 figures: insurable wage EGP 2,700 to 16,700, annual personal exemption EGP 20,000 (30,000 with disability). If the insurable wage is left empty, the amount you entered is used (gross or net, depending on the direction)."},
+ar:{app:"الرواتب",title:"حاسبة الراتب",g2n:"من الإجمالي إلى الصافي",n2g:"من الصافي إلى الإجمالي",ins:"الأجر التأميني",dis:"من ذوي الإعاقة",mar:"صندوق الشهداء 0.05%",
+phG:"أدخل الراتب الإجمالي الشهري (جنيه)",phN:"أدخل الراتب الصافي الشهري (جنيه)",gross:"الراتب الإجمالي",net:"صافي الراتب",si:"التأمينات الاجتماعية (11%)",taxable:"الوعاء الضريبي",tax:"ضريبة الدخل",fund:"صندوق الشهداء",ded:"إجمالي الاستقطاعات الشهرية",item:"البند",month:"شهريًا",year:"سنويًا",other:"English",
+note:"قيم تقديرية لسنة كاملة (12 شهرًا) بأرقام 2026: الأجر التأميني من 2,700 إلى 16,700 جنيه، والإعفاء الشخصي السنوي 20,000 جنيه (30,000 لذوي الإعاقة). إذا تُرك الأجر التأميني فارغًا يُستخدم المبلغ المُدخل (الإجمالي أو الصافي حسب اتجاه الحساب)."}};
+let lang="en",mode="g2n";
+const $=id=>document.getElementById(id);
+const clamp=v=>Math.min(16700,Math.max(2700,v));
+function annualTax(a){
+  const top=[40000,55000,70000,200000,400000,1200000,Infinity],rate=[0,.1,.15,.2,.225,.25,.275];
+  const skip=[600000,700000,800000,900000,1200000].filter(x=>a>x).length;
+  let t=0,low=0;
+  top.forEach((h,i)=>{if(a>low)t+=(Math.min(a,h)-low)*rate[Math.max(i,skip)];low=h});
+  return t;
+}
+function calc(g,net){
+  const si=.11*clamp(+$("ins").value||net||g);
+  const taxable=Math.max(0,(g-si)*12-($("dis").checked?30000:20000));
+  const tax=annualTax(taxable)/12,fund=$("mar").checked?g*.0005:0;
+  return{gross:g,si,taxable:taxable/12,tax,fund,net:g-si-tax-fund};
+}
+// Net drops where a tax band is withdrawn, so search each range separately and take the lowest gross.
+function grossFromNet(n){
+  const ex=$("dis").checked?30000:20000,si=.11*clamp(+$("ins").value||n);
+  const edges=[0,...[600000,700000,800000,900000,1200000].map(a=>(a+ex)/12+si),1e9];
+  for(let i=0;i<edges.length-1;i++){
+    let lo=edges[i]+1e-7,hi=edges[i+1];
+    if(calc(hi,n).net<n)continue;
+    for(let k=0;k<100;k++){const m=(lo+hi)/2;calc(m,n).net<n?lo=m:hi=m}
+    return hi;
+  }
+  return 0;
+}
+const parse=s=>parseFloat(s.replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/٫/g,".").replace(/[^\d.]/g,""))||0;
+const fmt=v=>v.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
+function render(){
+  const t=T[lang],v=parse($("amount").value);
+  const r=v>0?(mode==="g2n"?calc(v):calc(grossFromNet(v),v)):null;
+  $("ins").placeholder=v>0?v.toFixed(2):"";
+  const ok=r&&r.net>0;
+  $("outLabel").textContent=mode==="g2n"?t.net:t.gross;
+  $("out").textContent=ok?fmt(mode==="g2n"?r.net:r.gross):"—";
+  $("ded").textContent=ok?fmt(r.gross-r.net):"—";
+  $("rows").innerHTML=["gross","si","taxable","tax","fund","net"].map(k=>
+    `<tr class="${k==="net"?"total":""}"><td>${t[k]}</td><td>${ok?fmt(r[k]):"—"}</td><td>${ok?fmt(r[k]*12):"—"}</td></tr>`).join("");
+}
+function setLang(l){
+  lang=l;const t=T[l];
+  document.documentElement.lang=l;document.documentElement.dir=l==="ar"?"rtl":"ltr";
+  document.querySelectorAll("[data-t]").forEach(e=>e.textContent=t[e.dataset.t]);
+  $("lang").textContent=t.other;document.title=t.title;
+  setMode(mode);
+}
+function setMode(m){
+  mode=m;
+  ["g2n","n2g"].forEach(id=>$(id).setAttribute("aria-pressed",id===m));
+  $("amount").placeholder=m==="g2n"?T[lang].phG:T[lang].phN;
+  $("amount").setAttribute("aria-label",$("amount").placeholder);
+  render();
+}
+$("lang").onclick=()=>setLang(lang==="en"?"ar":"en");
+$("g2n").onclick=()=>setMode("g2n");
+$("n2g").onclick=()=>setMode("n2g");
+["amount","ins","dis","mar"].forEach(id=>$(id).oninput=render);
+setLang("en");
+</script>
+</body>
+</html>
